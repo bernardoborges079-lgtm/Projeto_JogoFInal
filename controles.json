@@ -1,0 +1,16 @@
+{
+    "jogador2": {
+      "esquerda": "j",
+      "direita": "l",
+      "cima": "i",
+      "baixo": "k",
+      "tiro": "+"
+    },
+    "jogador1": {
+      "esquerda": "ArrowLeft",
+      "direita": "ArrowRight",
+      "cima": "ArrowUp",
+      "baixo": "ArrowDown",
+      "tiro": "z"
+    }
+  }
