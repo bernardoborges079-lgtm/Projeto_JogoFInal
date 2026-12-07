@@ -10,13 +10,6 @@ let pontuacao = 0;
 let cooldownTiroJogador = 0;
 
 function preload() {
-  // Carrega a imagem da nave do jogador
-  imgNaveJogador = loadImage("nave_jogador.png");
-  
-  // Carrega o fundo da tela inicial se disponível
-  fundoAbertura = loadImage("fundo.jpg");
-
-  // Carrega controles do JSON
   loadJSON("controles.json", (dados) => {
     Controles.carregar(dados);
   });
@@ -27,10 +20,7 @@ function setup() {
 }
 
 function iniciarJogo() {
-  // Cria a nave redimensionada e ajustada às proporções da imagem (56x56 px)
   jogador = new Nave(width / 2 - 28, height - 80, 56, 56, 5, 100);
-  jogador.definirImagem(imgNaveJogador);
-
   inimigos = Inimigo.criarOnda(4);
   municaoJogador = [];
   municaoInimigos = [];
