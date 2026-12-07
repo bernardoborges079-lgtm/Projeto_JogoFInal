@@ -1,17 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
-    <script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/p5.sound@0.4.2/dist/p5.sound.min.js"></script>
-    <!-- Includes the p5.collide2D addon library -->
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Space Defender - Projeto Unidade 3</title>
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.js"></script>
     <script defer src="https://unpkg.com/p5.collide2d"></script>
+
+    <!-- Ordem obrigatória: utilitários -> classe base -> classes filhas -> sketch -->
+    <script src="Globais.js"></script>
     <script src="Entidade.js"></script>
     <script src="Bala.js"></script>
     <script src="Nave.js"></script>
+    <script src="Inimigo.js"></script>
+    <script src="PowerUp.js"></script>
     <script src="Controles.js"></script>
     <script src="Colisor.js"></script>
+
     <link rel="stylesheet" type="text/css" href="style.css" />
-    <meta charset="utf-8" />
   </head>
   <body>
     <main></main>

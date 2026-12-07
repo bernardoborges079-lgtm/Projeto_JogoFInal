@@ -1,33 +1,36 @@
 class Controles {
-  
-    static config = null;
-    
-    constructor() {
-  
+  static mapa = {
+    jogador1: {
+      esquerda: 37,
+      direita: 39,
+      cima: 38,
+      baixo: 40,
+      tiro: 32
     }
-  
-    static carregar(dadosJson) {
-      this.config = dadosJson;
+  };
+
+  static carregar(dados) {
+    if (dados) {
+      this.mapa = dados;
     }
-  
-    static lerJogador(nomeJogador) {
-      if (!this.config || !this.config[nomeJogador]) {
-        return { dx: 0, dy: 0, tiro: false };
-      }
-  
-      const teclas = this.config[nomeJogador];
-      let dx = 0;
-      let dy = 0;
-  
-      if (keyIsDown(teclas.esquerda)) dx -= 1;
-      if (keyIsDown(teclas.direita)) dx += 1;
-      if (keyIsDown(teclas.cima)) dy -= 1;
-      if (keyIsDown(teclas.baixo)) dy += 1;
-  
-      const tiro = keyIsDown(teclas.tiro);
-  
-      return { dx, dy, tiro };
-    }
-  
-    
   }
+
+  static lerJogador(id) {
+    const cfg = this.mapa[id];
+    if (!cfg) {
+      return { dx: 0, dy: 0, tiro: false };
+    }
+
+    let dx = 0;
+    let dy = 0;
+
+    if (keyIsDown(cfg.esquerda)) dx -= 1;
+    if (keyIsDown(cfg.direita)) dx += 1;
+    if (keyIsDown(cfg.cima)) dy -= 1;
+    if (keyIsDown(cfg.baixo)) dy += 1;
+
+    const tiro = keyIsDown(cfg.tiro);
+
+    return { dx, dy, tiro };
+  }
+}
