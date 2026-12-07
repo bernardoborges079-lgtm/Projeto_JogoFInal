@@ -1,5 +1,7 @@
-let estadoJogo = "ABERTURA"; // "ABERTURA", "JOGANDO", "GAMEOVER"
+let estadoJogo = "ABERTURA";
 let jogador;
+let imgNaveJogador; // Variável para armazenar o sprite da nave
+let fundoAbertura;  // Variável para armazenar o fundo da tela inicial (fundo.jpg)
 let inimigos = [];
 let municaoJogador = [];
 let municaoInimigos = [];
@@ -8,7 +10,14 @@ let pontuacao = 0;
 let cooldownTiroJogador = 0;
 
 function preload() {
-  const dadosControles = loadJSON("controles.json", (dados) => {
+  // Carrega a imagem da nave do jogador
+  imgNaveJogador = loadImage("nave_jogador.png");
+  
+  // Carrega o fundo da tela inicial se disponível
+  fundoAbertura = loadImage("fundo.jpg");
+
+  // Carrega controles do JSON
+  loadJSON("controles.json", (dados) => {
     Controles.carregar(dados);
   });
 }
@@ -18,7 +27,10 @@ function setup() {
 }
 
 function iniciarJogo() {
-  jogador = new Nave(width / 2 - 22, height - 70, 44, 34, 5, 100, "#00d2ff");
+  // Cria a nave redimensionada e ajustada às proporções da imagem (56x56 px)
+  jogador = new Nave(width / 2 - 28, height - 80, 56, 56, 5, 100);
+  jogador.definirImagem(imgNaveJogador);
+
   inimigos = Inimigo.criarOnda(4);
   municaoJogador = [];
   municaoInimigos = [];
@@ -50,19 +62,31 @@ function keyPressed() {
 }
 
 function desenharTelaAbertura() {
+  if (fundoAbertura) {
+    image(fundoAbertura, 0, 0, width, height);
+  }
+  fill(0, 0, 0, 155);
+  noStroke();
+  rect(0, 0, width, height);
+
+  // Mostra um mini-preview da nave do jogador na tela inicial
+  if (imgNaveJogador) {
+    image(imgNaveJogador, width / 2 - 35, height / 2 - 190, 70, 70);
+  }
+
   fill("#00d2ff");
   textAlign(CENTER, CENTER);
   textSize(38);
-  text("SPACE DEFENDER", width / 2, height / 2 - 80);
+  text("SPACE DEFENDER", width / 2, height / 2 - 70);
 
   fill(255);
   textSize(16);
-  text("Use as SETAS para mover e ESPAÇO para atirar", width / 2, height / 2 - 20);
-  text("Verde (+) = Recupera Vida | Azul (3x) = Tiro Triplo", width / 2, height / 2 + 10);
+  text("Use as SETAS para mover e ESPAÇO para atirar", width / 2, height / 2 - 10);
+  text("Verde (+) = Recupera Vida | Azul (3x) = Tiro Triplo", width / 2, height / 2 + 20);
 
   fill("#f1c40f");
   textSize(20);
-  text("Pressione ENTER para começar", width / 2, height / 2 + 80);
+  text("Pressione ENTER para começar", width / 2, height / 2 + 90);
 }
 
 function desenharTelaGameOver() {
@@ -81,12 +105,10 @@ function desenharTelaGameOver() {
 }
 
 function desenharHUD() {
-  // Fundo da barra de vida
   fill(60);
   noStroke();
   rect(15, 15, 160, 18, 4);
 
-  // Barra de vida proporcional
   let pct = jogador.getEnergia() / jogador.energiaMaxima;
   fill(pct > 0.5 ? "#2ecc71" : pct > 0.25 ? "#f39c12" : "#e74c3c");
   rect(15, 15, 160 * pct, 18, 4);
@@ -119,38 +141,32 @@ function atualizarJogo() {
     cooldownTiroJogador = 14;
   }
 
-  // Gera novas ondas de inimigos se houver poucos na tela
   if (inimigos.length < 4 && frameCount % 90 === 0) {
     inimigos.push(...Inimigo.criarOnda(3));
   }
 
-  // Gera Power Ups periodicamente
   if (frameCount % 300 === 0) {
     let tipo = random() < 0.5 ? "vida" : "tiroTriplo";
     powerUps.push(new PowerUp(random(20, width - 46), -30, tipo));
   }
 
-  // Atualiza inimigos e testa colisão com o jogador
   for (let i = inimigos.length - 1; i >= 0; i--) {
     let inimigo = inimigos[i];
     inimigo.automover();
     inimigo.show();
 
-    // Tiro do inimigo
     inimigo.cooldownTiro--;
     if (inimigo.cooldownTiro <= 0 && inimigo.getPosY() > 0) {
       municaoInimigos.push(inimigo.atirarInimigo());
       inimigo.cooldownTiro = int(random(90, 200));
     }
 
-    // Colisão: Inimigo x Jogador
     if (Colisor.verificar(inimigo, jogador)) {
       jogador.setEnergia(jogador.getEnergia() - 20);
       inimigos.splice(i, 1);
     }
   }
 
-  // Atualiza balas do jogador e testa colisão com inimigos
   for (let i = municaoJogador.length - 1; i >= 0; i--) {
     let b = municaoJogador[i];
     b.automover(Globais.NORTE, "y");
@@ -176,7 +192,6 @@ function atualizarJogo() {
     }
   }
 
-  // Atualiza balas dos inimigos e testa colisão com o jogador
   for (let i = municaoInimigos.length - 1; i >= 0; i--) {
     let b = municaoInimigos[i];
     b.automover(Globais.SUL, "y");
@@ -188,14 +203,12 @@ function atualizarJogo() {
       continue;
     }
 
-    // Colisão: Bala do Inimigo x Jogador
     if (Colisor.verificar(b, jogador)) {
       jogador.setEnergia(jogador.getEnergia() - b.getDano());
       municaoInimigos.splice(i, 1);
     }
   }
 
-  // Atualiza Power Ups e testa colisão com o jogador
   for (let i = powerUps.length - 1; i >= 0; i--) {
     let pu = powerUps[i];
     pu.automover();
@@ -216,7 +229,6 @@ function atualizarJogo() {
     }
   }
 
-  // Verifica Game Over
   if (jogador.getEnergia() <= 0) {
     estadoJogo = "GAMEOVER";
   }
