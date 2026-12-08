@@ -1,3 +1,8 @@
+/**
+ * CLASSE BASE (SUPERCLASSE):
+ * Representa qualquer objeto posicionável e com dimensões na tela.
+ * Usa atributos privados (#) para garantir encapsulamento.
+ */
 class Entidade {
   #posX;
   #posY;
@@ -11,6 +16,7 @@ class Entidade {
     this.#altura = a;
   }
 
+  // Getters e Setters para acessar e modificar posição e dimensões com segurança
   getPosX() { return this.#posX; }
   setPosX(x) { this.#posX = x; }
 

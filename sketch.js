@@ -1,33 +1,28 @@
-// ============================================================================
-// VARIÁVEIS GLOBAIS DO JOGO
-// ============================================================================
-let jogador;                 // Instância da nave do jogador (X-Wing)
-let inimigos = [];           // Lista de naves inimigas ativas na tela
-let municaoJogador = [];     // Lista de disparos feitos pelo jogador
-let municaoInimigos = [];    // Lista de disparos feitos pelos inimigos
-let powerUps = [];           // Lista de power-ups caindo na tela
-let estrelas = [];           // Partículas de estrelas para o fundo animado
-
-let pontuacao = 0;           // Pontuação atual da partida
-let ondaAtual = 1;           // Número da onda (fase) atual
-let cooldownTiroJogador = 0; // Temporizador para controlar a cadência de tiro
-
-// Controla o estado atual da máquina de estados do jogo:
-// "ABERTURA" | "JOGANDO" | "PAUSADO" | "GAME_OVER"
-let estadoJogo = "ABERTURA";
-let mostrarInfoAbertura = false; // Permite abrir o painel de info com ESC na tela inicial
-
-// Coordenadas do botão clicável de Informações/Pausa no HUD
-const btnInfo = { x: 470, y: 42, w: 115, h: 24 };
-
-// ============================================================================
-// PRÉ-CARREGAMENTO (PRELOAD) E CONFIGURAÇÃO INICIAL (SETUP)
-// ============================================================================
-
 /**
- * Carrega o arquivo externo de configuração de controles (controles.json)
- * antes de o jogo iniciar.
+ * ARQUIVO PRINCIPAL (sketch.js):
+ * Controla o ciclo de vida do p5.js (preload, setup, draw),
+ * os estados do jogo (ABERTURA, INFO, JOGANDO, PAUSADO, GAME_OVER),
+ * a tela inicial procedural e as interações de teclado/mouse.
  */
+
+let jogador;
+let inimigos = [];
+let municaoJogador = [];
+let municaoInimigos = [];
+let powerUps = [];
+let estrelas = [];
+
+let pontuacao = 0;
+let ondaAtual = 1;
+let cooldownTiroJogador = 0;
+
+// Estados possíveis: "ABERTURA", "INFO", "JOGANDO", "PAUSADO", "GAME_OVER"
+let estadoJogo = "ABERTURA";
+
+// Área clicável do botão ESC no canto superior direito
+const botaoEsc = { x: 515, y: 14, w: 70, h: 30 };
+
+// Carrega o arquivo JSON de controles antes de iniciar o jogo
 function preload() {
   loadJSON("controles.json", (dados) => {
     if (typeof Controles !== "undefined" && Controles.carregar) {
@@ -36,13 +31,11 @@ function preload() {
   });
 }
 
-/**
- * Inicializa o canvas do p5.js e gera as estrelas do fundo espacial.
- */
+// Configura o canvas e inicializa as estrelas animadas de fundo
 function setup() {
   createCanvas(600, 700);
 
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 80; i++) {
     estrelas.push({
       x: random(width),
       y: random(height),
@@ -52,9 +45,7 @@ function setup() {
   }
 }
 
-/**
- * Reseta todas as variáveis e entidades para começar uma nova partida.
- */
+// Reinicia todas as variáveis e inicia uma nova partida
 function iniciarJogo() {
   jogador = new Nave(width / 2 - 28, height - 80, 56, 56, 5, 100);
   ondaAtual = 1;
@@ -64,68 +55,51 @@ function iniciarJogo() {
   powerUps = [];
   pontuacao = 0;
   cooldownTiroJogador = 0;
-  mostrarInfoAbertura = false;
   estadoJogo = "JOGANDO";
 }
 
-// ============================================================================
-// LOOP PRINCIPAL DO JOGO (DRAW)
-// ============================================================================
-
-/**
- * Executado continuamente (~60 vezes por segundo).
- * Direciona o que deve ser desenhado de acordo com o estado atual do jogo.
- */
+// Loop principal (60 FPS): decide qual tela renderizar de acordo com o estadoJogo
 function draw() {
-  background(8, 12, 24);
+  background(10, 14, 26);
 
   if (estadoJogo === "ABERTURA") {
     desenharTelaAbertura();
-    if (mostrarInfoAbertura) {
-      desenharPainelInformacoes("INFORMAÇÕES");
-    }
+  } else if (estadoJogo === "INFO") {
+    desenharTelaAbertura();
+    desenharPainelInformacoes(false);
   } else if (estadoJogo === "JOGANDO") {
     desenharFundoEstrelado();
     executarJogo();
   } else if (estadoJogo === "PAUSADO") {
     desenharFundoEstrelado();
-    renderizarCenaCongelada();
-    desenharHUD();
-    desenharPainelInformacoes("JOGO PAUSADO");
+    desenharCenaCongelada();
+    desenharPainelInformacoes(true);
   } else if (estadoJogo === "GAME_OVER") {
     desenharFundoEstrelado();
     desenharTelaGameOver();
   }
 }
 
-// ============================================================================
-// LÓGICA PRINCIPAL DA PARTIDA
-// ============================================================================
-
-/**
- * Atualiza a movimentação, disparos, colisões, power-ups, ondas e HUD
- * enquanto a partida está em andamento.
- */
+// Executa toda a lógica de movimentação, disparos, colisões e ondas da partida
 function executarJogo() {
-  // 1. MOVIMENTAÇÃO E TIRO DO JOGADOR
-  let sentido = lerSentidoJogador();
-  jogador.mover(sentido);
+  // 1. Leitura dos controles e movimentação da X-Wing
+  let entrada = Controles.lerJogador("jogador1");
+  jogador.mover(entrada);
   jogador.show();
 
   if (cooldownTiroJogador > 0) cooldownTiroJogador--;
 
-  // Tecla 32 = ESPAÇO
-  if (keyIsDown(32) && cooldownTiroJogador === 0) {
+  if (entrada.tiro && cooldownTiroJogador === 0) {
     let novosTiros = jogador.atirar();
     municaoJogador.push(...novosTiros);
     cooldownTiroJogador = 12;
   }
 
-  // 2. ATUALIZAÇÃO DOS TIROS DO JOGADOR E DANO NOS INIMIGOS
+  // 2. Atualização dos tiros do jogador e colisão com inimigos
   for (let i = municaoJogador.length - 1; i >= 0; i--) {
     let bala = municaoJogador[i];
     bala.automover(Globais.NORTE, "y");
-    fill("#ff4757"); // Laser vermelho da X-Wing
+    fill("#f1c40f");
     bala.show();
 
     if (bala.foraDaTela()) {
@@ -133,13 +107,12 @@ function executarJogo() {
       continue;
     }
 
-    // Verifica colisão entre a bala do jogador e cada inimigo
     for (let j = inimigos.length - 1; j >= 0; j--) {
       let inimigo = inimigos[j];
-      if (colidiu(bala, inimigo)) {
+      if (Colisor.verificar(bala, inimigo)) {
         municaoJogador.splice(i, 1);
 
-        // Aplica 20 de dano; só destrói o inimigo se a vida zerar
+        // Aplica 20 de dano; remove o inimigo apenas quando a vida chegar a 0
         if (inimigo.receberDano(20)) {
           pontuacao += inimigo.pontos;
 
@@ -151,46 +124,43 @@ function executarJogo() {
 
           inimigos.splice(j, 1);
         }
-        break; // A bala já atingiu um alvo, interrompe o loop interno
+        break;
       }
     }
   }
 
-  // 3. ATUALIZAÇÃO DOS INIMIGOS (MOVIMENTO, DISPAROS E COLISÃO COM JOGADOR)
+  // 3. Atualização dos inimigos, disparos inimigos e colisão direta com o jogador
   for (let i = inimigos.length - 1; i >= 0; i--) {
     let inimigo = inimigos[i];
     inimigo.mover();
     inimigo.show();
 
-    // Define a probabilidade de disparo conforme o porte da nave
     let chanceTiro = inimigo.tipo === "destroyer" ? 0.008 : 0.012;
     if (inimigo.getPosY() > 0 && random() < chanceTiro) {
       let tirosInimigo = inimigo.atirar();
       municaoInimigos.push(...tirosInimigo);
     }
 
-    // Colisão direta entre inimigo e jogador
-    if (colidiu(inimigo, jogador)) {
+    if (Colisor.verificar(inimigo, jogador)) {
       let danoColisao = inimigo.tipo === "destroyer" ? 40 : 20;
       jogador.setEnergia(jogador.getEnergia() - danoColisao);
       inimigos.splice(i, 1);
       continue;
     }
 
-    // Remove inimigos que ultrapassarem a borda inferior
     if (inimigo.getPosY() > height) {
       inimigos.splice(i, 1);
     }
   }
 
-  // 4. ATUALIZAÇÃO DOS TIROS DOS INIMIGOS
+  // 4. Atualização dos tiros inimigos e dano ao jogador
   for (let i = municaoInimigos.length - 1; i >= 0; i--) {
     let bala = municaoInimigos[i];
     bala.automover(Globais.SUL, "y");
-    fill("#2ecc71"); // Laser verde imperial
+    fill("#ff4757");
     bala.show();
 
-    if (colidiu(bala, jogador)) {
+    if (Colisor.verificar(bala, jogador)) {
       jogador.setEnergia(jogador.getEnergia() - 10);
       municaoInimigos.splice(i, 1);
       continue;
@@ -201,17 +171,17 @@ function executarJogo() {
     }
   }
 
-  // 5. ATUALIZAÇÃO E COLETA DE POWER-UPS
+  // 5. Atualização e coleta de Power-Ups
   for (let i = powerUps.length - 1; i >= 0; i--) {
     let pu = powerUps[i];
     pu.automover();
     pu.show();
 
-    if (colidiu(pu, jogador)) {
+    if (Colisor.verificar(pu, jogador)) {
       if (pu.tipo === "vida") {
         jogador.setEnergia(jogador.getEnergia() + pu.getValor());
       } else {
-        jogador.tiroTriploTempo = pu.getValor(); // Ativa tiro triplo por 5 segundos
+        jogador.tiroTriploTempo = pu.getValor();
       }
       powerUps.splice(i, 1);
       continue;
@@ -222,13 +192,13 @@ function executarJogo() {
     }
   }
 
-  // 6. GERAÇÃO DE NOVA ONDA QUANDO TODOS OS INIMIGOS SÃO ELIMINADOS
+  // 6. Avança para a próxima onda quando todos os inimigos forem eliminados
   if (inimigos.length === 0) {
     ondaAtual++;
     inimigos = Inimigo.criarOnda(3 + ondaAtual);
   }
 
-  // 7. VERIFICAÇÃO DE DERROTA (GAME OVER)
+  // 7. Verifica derrota do jogador
   if (jogador.getEnergia() <= 0) {
     estadoJogo = "GAME_OVER";
   }
@@ -236,55 +206,23 @@ function executarJogo() {
   desenharHUD();
 }
 
-/**
- * Desenha todas as entidades paradas na tela enquanto o jogo está pausado.
- */
-function renderizarCenaCongelada() {
+// Mantém as entidades visíveis na tela quando o jogo está pausado
+function desenharCenaCongelada() {
   jogador.show();
   for (let inimigo of inimigos) inimigo.show();
-  fill("#ff4757");
-  for (let bala of municaoJogador) bala.show();
-  fill("#2ecc71");
-  for (let bala of municaoInimigos) bala.show();
+  for (let bala of municaoJogador) {
+    fill("#f1c40f");
+    bala.show();
+  }
+  for (let bala of municaoInimigos) {
+    fill("#ff4757");
+    bala.show();
+  }
   for (let pu of powerUps) pu.show();
+  desenharHUD();
 }
 
-// ============================================================================
-// FUNÇÕES AUXILIARES DE COLISÃO E CONTROLES
-// ============================================================================
-
-/**
- * Verifica colisão retangular (AABB) entre duas instâncias de Entidade.
- */
-function colidiu(a, b) {
-  return (
-    a.getPosX() < b.getPosX() + b.getLargura() &&
-    a.getPosX() + a.getLargura() > b.getPosX() &&
-    a.getPosY() < b.getPosY() + b.getAltura() &&
-    a.getPosY() + a.getAltura() > b.getPosY()
-  );
-}
-
-/**
- * Lê as teclas direcionais (Setas ou WASD) e retorna o vetor de direção.
- */
-function lerSentidoJogador() {
-  let dx = 0;
-  let dy = 0;
-  if (keyIsDown(LEFT_ARROW) || keyIsDown(65)) dx -= 1;
-  if (keyIsDown(RIGHT_ARROW) || keyIsDown(68)) dx += 1;
-  if (keyIsDown(UP_ARROW) || keyIsDown(87)) dy -= 1;
-  if (keyIsDown(DOWN_ARROW) || keyIsDown(83)) dy += 1;
-  return { dx, dy };
-}
-
-// ============================================================================
-// INTERFACE (HUD, PAINEL DE INFORMAÇÕES E TELAS)
-// ============================================================================
-
-/**
- * Desenha o fundo estrelado em movimento contínuo.
- */
+// Desenha o campo estelar animado no fundo durante a partida
 function desenharFundoEstrelado() {
   noStroke();
   fill(255, 255, 255, 180);
@@ -298,268 +236,195 @@ function desenharFundoEstrelado() {
   }
 }
 
-/**
- * Desenha o HUD (barra de vida, pontuação, onda, timer do tiro triplo
- * e o botão clicável de Informações/Pausa).
- */
+// Exibe a barra de vida, pontuação, onda atual, tempo de Tiro Triplo e botão ESC
 function desenharHUD() {
-  // Barra de energia do jogador
   let pct = constrain(jogador.getEnergia() / jogador.energiaMaxima, 0, 1);
   noStroke();
   fill(40, 40, 50);
-  rect(15, 15, 160, 16, 4);
+  rect(15, 15, 150, 16, 4);
   fill(pct > 0.35 ? "#2ecc71" : "#e74c3c");
-  rect(15, 15, 160 * pct, 16, 4);
+  rect(15, 15, 150 * pct, 16, 4);
 
   fill(255);
   textAlign(LEFT, CENTER);
-  textSize(13);
+  textSize(12);
   text(`VIDA: ${jogador.getEnergia()}%`, 22, 23);
 
-  // Pontuação e Onda
   textAlign(RIGHT, CENTER);
-  textSize(15);
-  text(`PONTOS: ${pontuacao}  |  ONDA: ${ondaAtual}`, width - 15, 23);
+  textSize(14);
+  text(`PONTOS: ${pontuacao} | ONDA: ${ondaAtual}`, botaoEsc.x - 12, 28);
 
-  // Temporizador do Power-Up de Tiro Triplo
   if (jogador.tiroTriploTempo > 0) {
     fill("#ffd700");
     textAlign(CENTER, CENTER);
     textSize(13);
-    text(`TIRO TRIPLO: ${ceil(jogador.tiroTriploTempo / 60)}s`, width / 2, 23);
+    text(`TIRO TRIPLO: ${ceil(jogador.tiroTriploTempo / 60)}s`, width / 2, 52);
   }
 
-  // Botão clicável de Informações / Pausa (ESC)
-  fill(20, 30, 50, 210);
-  stroke("#00d2ff");
-  strokeWeight(1);
-  rect(btnInfo.x, btnInfo.y, btnInfo.w, btnInfo.h, 5);
-  noStroke();
-  fill("#00d2ff");
-  textAlign(CENTER, CENTER);
-  textSize(11);
-  text("ESC | INFO/PAUSA", btnInfo.x + btnInfo.w / 2, btnInfo.y + btnInfo.h / 2);
+  desenharBotaoEsc();
 }
 
-/**
- * Desenha o painel sobreposto de Informações e Pausa, detalhando
- * os controles e os Power-Ups disponíveis durante a partida.
- */
-function desenharPainelInformacoes(titulo) {
-  // Fundo escuro semitransparente
-  fill(5, 10, 20, 215);
+// Desenha o fundo procedural da tela inicial (sem usar arquivos PNG ou JPG)
+function desenharFundoTelaInicial() {
+  // Céu espacial em degradê vertical (azul profundo -> verde-esmeralda escuro)
   noStroke();
+  for (let y = 0; y < height; y += 6) {
+    let t = y / height;
+    let cor = lerpColor(color(10, 22, 58), color(14, 52, 42), t);
+    fill(cor);
+    rect(0, y, width, 6);
+  }
+
+  // Nebulosa e nuvens espaciais translúcidas
+  fill(30, 130, 210, 45);
+  ellipse(140, 200, 340, 220);
+  fill(46, 204, 113, 35);
+  ellipse(460, 480, 380, 260);
+  fill(142, 68, 173, 35);
+  ellipse(300, 340, 420, 180);
+
+  // Estrelas de fundo
+  desenharFundoEstrelado();
+
+  // Planeta gigante ao fundo com anel luminoso
+  fill(18, 45, 58);
+  ellipse(width / 2, height * 0.72, 440, 440);
+  noFill();
+  stroke(46, 204, 113, 90);
+  strokeWeight(4);
+  ellipse(width / 2, height * 0.72, 560, 120);
+  noStroke();
+
+  // Feixes de laser cruzando a batalha de fundo
+  stroke("#ff4757");
+  strokeWeight(2);
+  line(110, 170, 210, 280);
+  line(490, 140, 380, 260);
+  stroke("#2ecc71");
+  line(280, 520, 330, 390);
+  noStroke();
+
+  // Naves ilustrativas em cena (Star Destroyer ao fundo e X-Wing em primeiro plano)
+  let destroyerFundo = new Inimigo(width / 2 - 46, 85, "destroyer");
+  destroyerFundo.show();
+
+  let tieEsq = new Inimigo(85, 165, "fighter");
+  tieEsq.show();
+
+  let tieDir = new Inimigo(width - 125, 165, "fighter");
+  tieDir.show();
+
+  let xwingHeroi = new Nave(width / 2 - 34, height - 165, 68, 68, 0, 100);
+  xwingHeroi.show();
+}
+
+// Renderiza a tela inicial com o título, instrução de início e botão ESC
+function desenharTelaAbertura() {
+  desenharFundoTelaInicial();
+
+  // Faixa escura translúcida para dar contraste ao título
+  noStroke();
+  fill(8, 12, 24, 170);
+  rect(40, height / 2 - 110, width - 80, 195, 12);
+
+  // Título oficial do jogo
+  fill("#f1c40f");
+  textAlign(CENTER, CENTER);
+  textSize(34);
+  text("STAR WARS:", width / 2, height / 2 - 68);
+
+  fill("#ffffff");
+  textSize(24);
+  text("Uma batalha espacial", width / 2, height / 2 - 28);
+
+  // Mensagem piscante para iniciar a partida
+  if (frameCount % 60 < 40) {
+    fill("#00d2ff");
+    textSize(19);
+    text("Pressione ENTER para começar", width / 2, height / 2 + 42);
+  }
+
+  desenharBotaoEsc();
+}
+
+// Desenha o botão ESC no canto superior direito (usado para Informações e Pausa)
+function desenharBotaoEsc() {
+  stroke("#00d2ff");
+  strokeWeight(1.5);
+  fill(15, 25, 45, 220);
+  rect(botaoEsc.x, botaoEsc.y, botaoEsc.w, botaoEsc.h, 6);
+
+  noStroke();
+  fill("#ffffff");
+  textAlign(CENTER, CENTER);
+  textSize(12);
+  text("ESC  ⓘ", botaoEsc.x + botaoEsc.w / 2, botaoEsc.y + botaoEsc.h / 2);
+}
+
+// Exibe o modal de Informações (controles e Power-Ups) ou de Pausa durante o jogo
+function desenharPainelInformacoes(ehPausa) {
+  noStroke();
+  fill(5, 10, 20, 215);
   rect(0, 0, width, height);
 
-  // Caixa central do painel
-  let boxW = 460;
-  let boxH = 380;
-  let boxX = (width - boxW) / 2;
-  let boxY = (height - boxH) / 2;
-
-  fill(18, 25, 42);
-  stroke("#f1c40f");
+  // Caixa central
+  stroke("#00d2ff");
   strokeWeight(2);
-  rect(boxX, boxY, boxW, boxH, 10);
+  fill(15, 24, 42);
+  rect(65, 130, width - 130, 420, 12);
   noStroke();
 
-  // Título do painel
   fill("#f1c40f");
   textAlign(CENTER, CENTER);
   textSize(26);
-  text(titulo, width / 2, boxY + 40);
+  text(ehPausa ? "JOGO PAUSADO" : "INFORMAÇÕES", width / 2, 172);
 
   // Seção de Controles
   fill("#00d2ff");
   textSize(16);
-  text("CONTROLES", width / 2, boxY + 85);
+  text("CONTROLES", width / 2, 220);
 
   fill(255);
   textSize(14);
-  text("SETAS ou W, A, S, D  —  Movimentar a X-Wing", width / 2, boxY + 115);
-  text("ESPAÇO  —  Disparar lasers", width / 2, boxY + 140);
-  text("ESC  —  Pausar / Abrir ou fechar informações", width / 2, boxY + 165);
-
-  // Linha divisória
-  stroke(255, 255, 255, 40);
-  line(boxX + 35, boxY + 195, boxX + boxW - 35, boxY + 195);
-  noStroke();
+  text("Setas ou W A S D  —  Mover a X-Wing", width / 2, 250);
+  text("Barra de Espaço  —  Disparar lasers", width / 2, 276);
+  text("ESC  —  Abrir informações / Pausar partida", width / 2, 302);
 
   // Seção de Power-Ups
   fill("#00d2ff");
   textSize(16);
-  text("POWER-UPS (DROPADOS POR INIMIGOS)", width / 2, boxY + 225);
+  text("POWER-UPS (coletáveis em combate)", width / 2, 355);
 
   // Ícone e descrição do Power-Up de Vida
   fill("#2ecc71");
-  ellipse(boxX + 65, boxY + 262, 24, 24);
+  ellipse(145, 395, 24, 24);
   fill(255);
-  textSize(14);
-  text("+", boxX + 65, boxY + 262);
+  textSize(13);
+  text("+", 145, 395);
   textAlign(LEFT, CENTER);
-  text("Reparo (+): Recupera +25% de energia da nave.", boxX + 90, boxY + 262);
+  text("Recupera +25% de energia da nave", 170, 395);
 
   // Ícone e descrição do Power-Up de Tiro Triplo
   fill("#3498db");
-  ellipse(boxX + 65, boxY + 300, 24, 24);
+  ellipse(145, 435, 24, 24);
   fill(255);
   textAlign(CENTER, CENTER);
-  textSize(12);
-  text("3x", boxX + 65, boxY + 300);
+  text("3x", 145, 435);
   textAlign(LEFT, CENTER);
-  textSize(14);
-  text("Tiro Triplo (3x): Dispara 3 lasers por 5 segundos.", boxX + 90, boxY + 300);
+  text("Ativa Tiro Triplo por 5 segundos", 170, 435);
 
-  // Instrução para fechar
+  // Rodapé do painel
   fill("#f1c40f");
   textAlign(CENTER, CENTER);
-  textSize(14);
-  text("Pressione ESC para voltar", width / 2, boxY + boxH - 28);
+  textSize(15);
+  text(
+    ehPausa ? "Pressione ESC para continuar a partida" : "Pressione ESC para voltar à tela inicial",
+    width / 2,
+    505
+  );
 }
 
-/**
- * Desenha a tela inicial limpa: apenas o cenário de batalha espacial
- * desenhado via código, o título e a mensagem para começar.
- */
-function desenharTelaAbertura() {
-  desenharCenarioBatalhaStarWars();
-
-  // Faixa escura suave atrás do texto para garantir boa leitura
-  noStroke();
-  fill(5, 8, 18, 155);
-  rect(0, height / 2 - 95, width, 195);
-
-  // Título principal no estilo Star Wars
-  textAlign(CENTER, CENTER);
-  fill("#f1c40f");
-  textSize(46);
-  text("STAR WARS", width / 2, height / 2 - 48);
-
-  fill("#ffffff");
-  textSize(22);
-  text("Uma batalha espacial", width / 2, height / 2 - 5);
-
-  // Mensagem para iniciar (com leve efeito pulsante)
-  let brilho = map(sin(frameCount * 0.08), -1, 1, 160, 255);
-  fill(241, 196, 15, brilho);
-  textSize(19);
-  text("Pressione ENTER para começar", width / 2, height / 2 + 58);
-}
-
-/**
- * Desenha proceduralmente (sem PNG/JPG) o cenário de batalha espacial
- * inspirado na imagem de referência: Estrela da Morte, Star Destroyer,
- * X-Wings, TIE Fighters, lasers e explosão.
- */
-function desenharCenarioBatalhaStarWars() {
-  // 1. Nebulosa sutil no fundo
-  noStroke();
-  fill(25, 45, 95, 70);
-  ellipse(width * 0.75, height * 0.25, 420, 320);
-  fill(120, 50, 20, 45);
-  ellipse(width * 0.55, height * 0.65, 360, 260);
-
-  // 2. Estrelas fixas de fundo
-  fill(255, 255, 255, 200);
-  for (let e of estrelas) {
-    ellipse(e.x, e.y, e.tam, e.tam);
-  }
-
-  // 3. ESTRELA DA MORTE (canto superior esquerdo)
-  push();
-  translate(145, 175);
-  // Esfera base
-  fill(95, 102, 112);
-  ellipse(0, 0, 260, 260);
-  // Sombra lateral direita para dar volume 3D
-  fill(45, 50, 58, 190);
-  arc(0, 0, 260, 260, -HALF_PI * 0.6, HALF_PI * 1.15);
-  // Trincheira equatorial
-  stroke(25, 28, 35);
-  strokeWeight(4);
-  line(-129, 0, 129, 0);
-  // Linhas estruturais sutis
-  stroke(130, 138, 150, 80);
-  strokeWeight(1);
-  noFill();
-  arc(0, 0, 220, 220, PI, TWO_PI);
-  arc(0, 0, 170, 170, 0, PI);
-  // Prato côncavo do superlaser
-  noStroke();
-  fill(65, 72, 82);
-  ellipse(-38, -48, 68, 68);
-  fill(42, 47, 55);
-  ellipse(-35, -46, 52, 52);
-  stroke(120, 128, 140, 140);
-  strokeWeight(1);
-  noFill();
-  ellipse(-38, -48, 32, 32);
-  fill(25, 30, 38);
-  ellipse(-38, -48, 10, 10);
-  pop();
-
-  // 4. STAR DESTROYER (lado direito superior)
-  push();
-  translate(455, 150);
-  rotate(0.45);
-  noStroke();
-  fill(170, 178, 188);
-  triangle(-110, 20, 95, -55, 95, 55); // Casco principal
-  fill(120, 128, 138);
-  triangle(-110, 20, 95, 0, 95, 55);   // Face sombreada
-  fill(200, 208, 218);
-  rect(42, -16, 26, 32, 2);            // Superestrutura
-  fill(140, 148, 158);
-  rect(62, -22, 10, 44, 2);            // Ponte de comando
-  // Brilho dos motores na traseira
-  fill(0, 210, 255, 180);
-  ellipse(98, -18, 12, 18);
-  ellipse(98, 18, 12, 18);
-  pop();
-
-  // 5. EXPLOSÃO NO CAMPO DE BATALHA (centro-direita)
-  push();
-  translate(430, 470);
-  noStroke();
-  fill(255, 90, 0, 90);
-  ellipse(0, 0, 95, 95);
-  fill(255, 150, 20, 150);
-  ellipse(0, 0, 58, 58);
-  fill(255, 240, 180, 220);
-  ellipse(0, 0, 26, 26);
-  pop();
-
-  // 6. RAIOS LASER CRUZANDO O ESPAÇO (verdes e vermelhos)
-  strokeWeight(3);
-  stroke(46, 204, 113, 220); // Lasers verdes imperiais
-  line(370, 195, 240, 310);
-  line(420, 220, 300, 345);
-  line(510, 310, 440, 420);
-
-  stroke(255, 71, 87, 230);  // Lasers vermelhos rebeldes
-  line(145, 560, 285, 385);
-  line(210, 580, 340, 415);
-  line(90, 480, 230, 340);
-  noStroke();
-
-  // 7. X-WINGS EM DESTAQUE NO PRIMEIRO PLANO (parte inferior esquerda)
-  let xwing1 = new Nave(105, 535, 62, 62, 0, 100);
-  xwing1.show();
-  let xwing2 = new Nave(215, 590, 46, 46, 0, 100);
-  xwing2.show();
-
-  // 8. TIE FIGHTERS EM COMBATE
-  let tie1 = new Inimigo(295, 265, "fighter");
-  tie1.show();
-  let tie2 = new Inimigo(495, 340, "fighter");
-  tie2.show();
-  let tie3 = new Inimigo(355, 520, "fighter");
-  tie3.show();
-}
-
-/**
- * Desenha a tela de Game Over com a pontuação final.
- */
+// Tela exibida quando a energia do jogador chega a 0
 function desenharTelaGameOver() {
   fill("#e74c3c");
   textAlign(CENTER, CENTER);
@@ -575,47 +440,37 @@ function desenharTelaGameOver() {
   text("Pressione ENTER para jogar novamente", width / 2, height / 2 + 70);
 }
 
-// ============================================================================
-// EVENTOS DE TECLADO E MOUSE
-// ============================================================================
-
-/**
- * Gerencia teclas de ação única:
- * - ENTER: inicia ou reinicia a partida.
- * - ESC: pausa/despausa o jogo e exibe o painel de informações.
- */
-function keyPressed() {
-  if (keyCode === ENTER && (estadoJogo === "ABERTURA" || estadoJogo === "GAME_OVER")) {
-    iniciarJogo();
-  }
-
-  if (keyCode === ESCAPE) {
-    if (estadoJogo === "JOGANDO") {
-      estadoJogo = "PAUSADO";
-    } else if (estadoJogo === "PAUSADO") {
-      estadoJogo = "JOGANDO";
-    } else if (estadoJogo === "ABERTURA") {
-      mostrarInfoAbertura = !mostrarInfoAbertura;
-    }
+// Alterna entre abrir/fechar Informações ou pausar/retomar a partida
+function alternarEsc() {
+  if (estadoJogo === "ABERTURA") {
+    estadoJogo = "INFO";
+  } else if (estadoJogo === "INFO") {
+    estadoJogo = "ABERTURA";
+  } else if (estadoJogo === "JOGANDO") {
+    estadoJogo = "PAUSADO";
+  } else if (estadoJogo === "PAUSADO") {
+    estadoJogo = "JOGANDO";
   }
 }
 
-/**
- * Permite clicar no botão "ESC | INFO/PAUSA" no HUD com o mouse
- * para pausar ou retomar a partida.
- */
-function mousePressed() {
-  let clicouNoBotao =
-    mouseX >= btnInfo.x &&
-    mouseX <= btnInfo.x + btnInfo.w &&
-    mouseY >= btnInfo.y &&
-    mouseY <= btnInfo.y + btnInfo.h;
+// Trata eventos de tecla pressionada (ENTER para iniciar e ESC para info/pausa)
+function keyPressed() {
+  if (keyCode === ENTER && (estadoJogo === "ABERTURA" || estadoJogo === "GAME_OVER")) {
+    iniciarJogo();
+  } else if (keyCode === ESCAPE) {
+    alternarEsc();
+  }
+}
 
-  if (clicouNoBotao) {
-    if (estadoJogo === "JOGANDO") {
-      estadoJogo = "PAUSADO";
-    } else if (estadoJogo === "PAUSADO") {
-      estadoJogo = "JOGANDO";
-    }
+// Permite clicar no botão ESC do canto da tela com o mouse
+function mousePressed() {
+  const clicouNoEsc =
+    mouseX >= botaoEsc.x &&
+    mouseX <= botaoEsc.x + botaoEsc.w &&
+    mouseY >= botaoEsc.y &&
+    mouseY <= botaoEsc.y + botaoEsc.h;
+
+  if (clicouNoEsc) {
+    alternarEsc();
   }
 }
