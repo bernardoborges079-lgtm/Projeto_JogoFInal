@@ -1,12 +1,12 @@
 /**
  * CLASSE FILHA 1 (HERANÇA): Bala herda de Entidade.
- * Representa os disparos laser tanto do jogador quanto dos inimigos.
+ * Representa os projéteis laser disparados pelo jogador e pelos inimigos.
  */
 class Bala extends Entidade {
   #velocidade;
   #dano;
 
-  constructor(x, y, l, a, vel, dano = 1) {
+  constructor(x, y, l, a, vel, dano = 20) {
     super(x, y, l, a);
     this.#velocidade = vel;
     this.#dano = dano;
@@ -21,7 +21,7 @@ class Bala extends Entidade {
     }
   }
 
-  // Desenha o feixe laser na tela
+  // POLIMORFISMO: desenha o feixe laser na tela
   show() {
     noStroke();
     rect(this.getPosX(), this.getPosY(), this.getLargura(), this.getAltura(), 2);

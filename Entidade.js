@@ -1,7 +1,7 @@
 /**
  * CLASSE BASE (SUPERCLASSE):
- * Representa qualquer objeto posicionável e com dimensões na tela.
- * Usa atributos privados (#) para garantir encapsulamento.
+ * Define posição e dimensões comuns a todos os objetos do jogo.
+ * Utiliza atributos privados (#) com getters e setters (encapsulamento).
  */
 class Entidade {
   #posX;
@@ -16,7 +16,11 @@ class Entidade {
     this.#altura = a;
   }
 
-  // Getters e Setters para acessar e modificar posição e dimensões com segurança
+  // Método base para polimorfismo (sobrescrito nas classes filhas)
+  show() {
+    rect(this.#posX, this.#posY, this.#largura, this.#altura);
+  }
+
   getPosX() { return this.#posX; }
   setPosX(x) { this.#posX = x; }
 

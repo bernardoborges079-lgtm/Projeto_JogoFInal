@@ -1,9 +1,9 @@
-/* Garante que padding e bordas não alterem o tamanho final dos elementos */
+/* Garante que bordas e preenchimentos não alterem as dimensões dos elementos */
 * {
   box-sizing: border-box;
 }
 
-/* Centraliza o canvas do jogo na tela com fundo escuro espacial */
+/* Centraliza o canvas do jogo com fundo espacial escuro */
 body {
   margin: 0;
   min-height: 100vh;
@@ -19,7 +19,7 @@ main {
   justify-content: center;
 }
 
-/* Borda luminosa ao redor da área jogável */
+/* Borda luminosa ao redor da tela do jogo */
 canvas {
   border: 2px solid #00d2ff;
   border-radius: 6px;

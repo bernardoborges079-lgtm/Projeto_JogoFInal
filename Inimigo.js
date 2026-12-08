@@ -1,17 +1,17 @@
 /**
  * CLASSE FILHA 3 (HERANÇA): Inimigo herda de Entidade.
- * Suporta 3 tipos de naves imperiais: "fighter", "bomber" e "destroyer".
+ * Implementa 3 classes de naves imperiais com tamanho e vida crescentes:
+ * "fighter" (TIE Fighter), "bomber" (TIE Bomber) e "destroyer" (Star Destroyer).
  */
 class Inimigo extends Entidade {
   #velocidade;
   #vida;
 
   constructor(x, y, tipo = "fighter") {
-    // Atributos balanceados para cada tipo de nave inimiga
     const configs = {
-      fighter:   { l: 40, a: 40,  vel: 2.6, vida: 20,  pontos: 10 },
-      bomber:    { l: 58, a: 54,  vel: 1.7, vida: 60,  pontos: 30 },
-      destroyer: { l: 92, a: 115, vel: 0.9, vida: 150, pontos: 100 }
+      fighter:   { l: 40, a: 40,  vel: 2.4, vida: 20,  pontos: 10 },
+      bomber:    { l: 58, a: 54,  vel: 1.6, vida: 60,  pontos: 30 },
+      destroyer: { l: 92, a: 115, vel: 0.9, vida: 160, pontos: 100 }
     };
 
     const cfg = configs[tipo] || configs.fighter;
@@ -22,10 +22,10 @@ class Inimigo extends Entidade {
     this.#vida = cfg.vida;
     this.vidaMaxima = cfg.vida;
     this.pontos = cfg.pontos;
-    this.direcaoX = random([-1, 1]); // Direção inicial da oscilação horizontal
+    this.direcaoX = random([-1, 1]);
   }
 
-  // Renderiza o modelo correspondente ao tipo e a barra de vida quando danificado
+  // POLIMORFISMO: renderiza o modelo correspondente ao tipo e a barra de vida
   show() {
     let x = this.getPosX();
     let y = this.getPosY();
@@ -44,7 +44,7 @@ class Inimigo extends Entidade {
       this.#desenharStarDestroyer(w, h);
     }
 
-    // Exibe barra de vida acima da nave caso já tenha sofrido dano
+    // Exibe barra de vida acima do inimigo quando ele já sofreu dano
     if (this.#vida < this.vidaMaxima) {
       let barraW = w * 0.8;
       let barraX = (w - barraW) / 2;
@@ -59,7 +59,7 @@ class Inimigo extends Entidade {
     pop();
   }
 
-  // Desenho vetorial do TIE Fighter
+  // Modelo 1: TIE Fighter (pequeno, rápido, vida baixa)
   #desenharTieFighter(w, h) {
     let cx = w / 2;
     let cy = h / 2;
@@ -87,7 +87,7 @@ class Inimigo extends Entidade {
     ellipse(cx, cy - 2, w * 0.16, w * 0.16);
   }
 
-  // Desenho vetorial do TIE Bomber
+  // Modelo 2: TIE Bomber (médio, casco duplo, vida média)
   #desenharTieBomber(w, h) {
     let cx = w / 2;
     let cy = h / 2;
@@ -118,7 +118,7 @@ class Inimigo extends Entidade {
     rect(cx + 5,  h * 0.28, 6, h * 0.25, 2);
   }
 
-  // Desenho vetorial do Imperial Star Destroyer
+  // Modelo 3: Imperial Star Destroyer (grande, lento, vida alta)
   #desenharStarDestroyer(w, h) {
     let cx = w / 2;
 
@@ -155,8 +155,8 @@ class Inimigo extends Entidade {
     ellipse(cx + w * 0.10, h * 0.16, 6, 6);
   }
 
-  // Move o inimigo para baixo com leve zigue-zague lateral
-  mover() {
+  // Movimento automático descendente com oscilação lateral
+  automover() {
     let novoY = this.getPosY() + this.#velocidade;
     let novoX = this.getPosX() + this.direcaoX * (this.#velocidade * 0.4);
 
@@ -169,28 +169,28 @@ class Inimigo extends Entidade {
     this.setPosY(novoY);
   }
 
-  // Gera disparos proporcionais ao porte da nave inimiga
+  // Gera projéteis conforme o porte da nave inimiga
   atirar() {
     let cx = this.getPosX() + this.getLargura() / 2;
     let baseY = this.getPosY() + this.getAltura();
 
     if (this.tipo === "destroyer") {
       return [
-        new Bala(cx - 2, baseY, 5, 14, 6, -1),
-        new Bala(this.getPosX() + 18, baseY - 25, 5, 14, 6, -1),
-        new Bala(this.getPosX() + this.getLargura() - 23, baseY - 25, 5, 14, 6, -1)
+        new Bala(cx - 2, baseY, 5, 14, 6, 15),
+        new Bala(this.getPosX() + 18, baseY - 25, 5, 14, 6, 15),
+        new Bala(this.getPosX() + this.getLargura() - 23, baseY - 25, 5, 14, 6, 15)
       ];
     } else if (this.tipo === "bomber") {
       return [
-        new Bala(cx - 10, baseY, 5, 14, 6, -1),
-        new Bala(cx + 5,  baseY, 5, 14, 6, -1)
+        new Bala(cx - 10, baseY, 5, 14, 6, 10),
+        new Bala(cx + 5,  baseY, 5, 14, 6, 10)
       ];
     }
 
-    return [new Bala(cx - 2, baseY, 4, 12, 7, -1)];
+    return [new Bala(cx - 2, baseY, 4, 12, 7, 10)];
   }
 
-  // Subtrai vida e retorna true caso o inimigo tenha sido destruído
+  // Subtrai vida e retorna true se o inimigo foi destruído
   receberDano(dano = 20) {
     this.#vida -= dano;
     return this.#vida <= 0;
@@ -200,7 +200,7 @@ class Inimigo extends Entidade {
   setVida(v) { this.#vida = v; }
   getVelocidade() { return this.#velocidade; }
 
-  // Gera uma nova onda mista de inimigos fora da borda superior da tela
+  // MÉTODO ESTÁTICO: gera uma onda mista de inimigos acima da tela
   static criarOnda(quantidade) {
     let lista = [];
     for (let i = 0; i < quantidade; i++) {
@@ -214,7 +214,7 @@ class Inimigo extends Entidade {
       }
 
       let x = random(20, width - 110);
-      let y = random(-250, -60);
+      let y = random(-260, -60);
       lista.push(new Inimigo(x, y, tipo));
     }
     return lista;

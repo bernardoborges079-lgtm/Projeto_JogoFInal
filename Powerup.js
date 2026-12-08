@@ -1,7 +1,7 @@
 /**
  * CLASSE FILHA 4 (HERANÇA): PowerUp herda de Entidade.
  * Itens coletáveis derrubados por inimigos derrotados:
- * - "vida": recupera +25 de energia da nave.
+ * - "vida": recupera +25% de energia.
  * - "tiroTriplo": ativa 3 lasers simultâneos por 5 segundos (300 frames).
  */
 class PowerUp extends Entidade {
@@ -14,12 +14,12 @@ class PowerUp extends Entidade {
     this.#valor = tipo === "vida" ? 25 : 300;
   }
 
-  // Faz o Power-Up descer verticalmente pela tela
+  // Movimento automático vertical para baixo
   automover() {
     this.setPosY(this.getPosY() + this.velocidade);
   }
 
-  // Desenha o ícone circular colorido com símbolo "+" ou "3x"
+  // POLIMORFISMO: desenha o ícone circular do Power-Up
   show() {
     noStroke();
     fill(this.tipo === "vida" ? "#2ecc71" : "#3498db");
@@ -43,7 +43,6 @@ class PowerUp extends Entidade {
   getValor() { return this.#valor; }
   setValor(v) { if (v > 0) this.#valor = v; }
 
-  // Verifica se o item passou do limite inferior da tela
   foraDaTela() {
     return this.getPosY() > height;
   }

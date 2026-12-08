@@ -1,10 +1,10 @@
 /**
- * Classe utilitária responsável por detectar colisões retangulares (AABB)
- * entre quaisquer duas instâncias que herdem de Entidade.
+ * Classe utilitária com método estático para detecção de colisão
+ * retangular (AABB) entre quaisquer duas instâncias de Entidade.
  */
 class Colisor {
   static verificar(a, b) {
-    // Usa p5.collide2d se estiver disponível; caso contrário, usa cálculo manual
+    // Utiliza p5.collide2d se carregada; caso contrário, usa verificação manual
     if (typeof collideRectRect === "function") {
       return collideRectRect(
         a.getPosX(),

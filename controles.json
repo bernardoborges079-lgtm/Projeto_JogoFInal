@@ -4,6 +4,7 @@
     "direita": 39,
     "cima": 38,
     "baixo": 40,
-    "tiro": 32
+    "tiro": 32,
+    "escudo": 69
   }
 }
