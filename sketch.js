@@ -22,13 +22,19 @@ let estadoJogo = "ABERTURA";
 // Área clicável do botão ESC no canto superior direito
 const botaoEsc = { x: 515, y: 14, w: 70, h: 30 };
 
-// Carrega o arquivo JSON de controles antes de iniciar o jogo
+// Carrega o controles.json sem travar o jogo caso o arquivo não exista
 function preload() {
-  loadJSON("controles.json", (dados) => {
-    if (typeof Controles !== "undefined" && Controles.carregar) {
-      Controles.carregar(dados);
+  loadJSON(
+    "controles.json",
+    (dados) => {
+      if (typeof Controles !== "undefined" && Controles.carregar) {
+        Controles.carregar(dados);
+      }
+    },
+    () => {
+      console.warn("controles.json não encontrado. Usando controles padrão.");
     }
-  });
+  );
 }
 
 // Configura o canvas e inicializa as estrelas animadas de fundo
@@ -264,58 +270,31 @@ function desenharHUD() {
   desenharBotaoEsc();
 }
 
-// Desenha o fundo procedural da tela inicial (sem usar arquivos PNG ou JPG)
-function desenharFundoTelaInicial() {
-  // Céu espacial em degradê vertical (azul profundo -> verde-esmeralda escuro)
-  noStroke();
-  for (let y = 0; y < height; y += 6) {
-    let t = y / height;
-    let cor = lerpColor(color(10, 22, 58), color(14, 52, 42), t);
-    fill(cor);
-    rect(0, y, width, 6);
-  }
-
-  // Nebulosa e nuvens espaciais translúcidas
-  fill(30, 130, 210, 45);
-  ellipse(140, 200, 340, 220);
-  fill(46, 204, 113, 35);
-  ellipse(460, 480, 380, 260);
-  fill(142, 68, 173, 35);
-  ellipse(300, 340, 420, 180);
-
-  // Estrelas de fundo
+// Tela inicial simplificada: apenas fundo estrelado, título, botão ESC e mensagem de início
+function desenharTelaAbertura() {
   desenharFundoEstrelado();
 
-  // Planeta gigante ao fundo com anel luminoso
-  fill(18, 45, 58);
-  ellipse(width / 2, height * 0.72, 440, 440);
-  noFill();
-  stroke(46, 204, 113, 90);
-  strokeWeight(4);
-  ellipse(width / 2, height * 0.72, 560, 120);
+  // Botão ESC no canto superior direito (indica acesso às informações)
+  desenharBotaoEsc();
+
+  // Título do jogo
   noStroke();
+  textAlign(CENTER, CENTER);
 
-  // Feixes de laser cruzando a batalha de fundo
-  stroke("#ff4757");
-  strokeWeight(2);
-  line(110, 170, 210, 280);
-  line(490, 140, 380, 260);
-  stroke("#2ecc71");
-  line(280, 520, 330, 390);
-  noStroke();
+  fill("#f1c40f");
+  textSize(38);
+  text("STAR WARS:", width / 2, height / 2 - 70);
 
-  // Naves ilustrativas em cena (Star Destroyer ao fundo e X-Wing em primeiro plano)
-  let destroyerFundo = new Inimigo(width / 2 - 46, 85, "destroyer");
-  destroyerFundo.show();
+  fill("#ffffff");
+  textSize(24);
+  text("Uma batalha espacial", width / 2, height / 2 - 25);
 
-  let tieEsq = new Inimigo(85, 165, "fighter");
-  tieEsq.show();
-
-  let tieDir = new Inimigo(width - 125, 165, "fighter");
-  tieDir.show();
-
-  let xwingHeroi = new Nave(width / 2 - 34, height - 165, 68, 68, 0, 100);
-  xwingHeroi.show();
+  // Mensagem para começar (pisca suavemente)
+  if (frameCount % 60 < 40) {
+    fill("#00d2ff");
+    textSize(19);
+    text("Pressione ENTER para começar", width / 2, height / 2 + 55);
+  }
 }
 
 // Renderiza a tela inicial com o título, instrução de início e botão ESC
